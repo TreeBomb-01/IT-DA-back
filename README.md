@@ -1,5 +1,4 @@
-# 🎯 MyProject-back
-- TreeBomb 걍 할까 고민중
+# 🎯 IT-DA
 ## 📌 프로젝트 주제
 **개발자 준비생과 UI/UX 디자인 준비생을 연결시켜주는 웹사이트**
 
