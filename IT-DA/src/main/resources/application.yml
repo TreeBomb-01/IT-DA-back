@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: IT-DA
+
+  security:
+    user:
+      name: admin
+      password: 1234
+
+server:
+  port: 8081
