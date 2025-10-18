@@ -1,6 +1,7 @@
 package com.treebomb.itda.controller.auth;
 
 import com.treebomb.itda.dto.auth.VerifyResult;
+import com.treebomb.itda.repository.MembersRepository;
 import com.treebomb.itda.service.auth.EmailVerificationService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,15 @@ import java.util.Map;
 public class EmailVerificationController {
 
     private final EmailVerificationService emailVerificationService;
+    private final MembersRepository membersRepository;
+
+    @PostMapping("/check")
+    public ResponseEntity<Boolean> checkEmail(@RequestParam("email") String email) {
+        if(membersRepository.findByEmail(email).isPresent()) {
+            return ResponseEntity.badRequest().body(false);
+        }
+        return ResponseEntity.ok(true);
+    }
 
     @PostMapping("/send")
     public ResponseEntity<?> send(@RequestParam String email) {

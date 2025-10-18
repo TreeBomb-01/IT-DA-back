@@ -2,14 +2,17 @@ package com.treebomb.itda.service.auth;
 
 import com.treebomb.itda.dto.auth.VerifyResult;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.security.SecureRandom;
 import java.time.Duration;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -18,6 +21,7 @@ public class EmailVerificationService {
 
     private final StringRedisTemplate redis;
     private final JavaMailSender mailSender;
+    private final ObjectMapper objectMapper;
 
     // .env → 환경변수로 올라온 값을 바로 사용 (기본값도 함께)
     @Value("${EMAIL_CODE_TTL_MINUTES:5}")
@@ -68,6 +72,7 @@ public class EmailVerificationService {
         mailSender.send(msg);
     }
 
+    @SneakyThrows
     public VerifyResult verify(String email, String inputCode, String userAgent, String clientIp) {
         String key = codeKey(email);
         String real = redis.opsForValue().get(key);
@@ -88,8 +93,18 @@ public class EmailVerificationService {
         String ticket = UUID.randomUUID().toString();
 
         // "email|purpose|ua|ip"
-        String payload = email + "|signup|" + userAgent + "|" + clientIp;
-        redis.opsForValue().set("email:verify:ok:" + ticket, payload, Duration.ofMinutes(20));
+        Map<String, Object> payload = Map.of(
+                "email", email,
+                "purpose", "signup",
+                "ua", userAgent,
+                "ip", clientIp,
+                "createdAt", System.currentTimeMillis()
+        );
+
+        // JSON 직렬화
+        String json = objectMapper.writeValueAsString(payload);
+
+        redis.opsForValue().set("email:verify:ok:" + ticket, json, Duration.ofMinutes(20));
 
         // 성공 시 정리
         redis.delete(key);
