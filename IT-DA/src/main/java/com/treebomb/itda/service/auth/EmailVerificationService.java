@@ -1,5 +1,6 @@
 package com.treebomb.itda.service.auth;
 
+import com.treebomb.itda.dto.auth.VerifyResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -9,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
 import java.time.Duration;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -66,10 +68,10 @@ public class EmailVerificationService {
         mailSender.send(msg);
     }
 
-    public boolean verify(String email, String inputCode) {
+    public VerifyResult verify(String email, String inputCode, String userAgent, String clientIp) {
         String key = codeKey(email);
         String real = redis.opsForValue().get(key);
-        if (real == null) return false;
+        if (real == null) return new VerifyResult(false,"");
 
         if (!real.equals(inputCode)) {
             Long tries = redis.opsForValue().increment(triesKey(email));
@@ -80,12 +82,18 @@ public class EmailVerificationService {
                 redis.delete(key);
                 redis.delete(triesKey(email));
             }
-            return false;
+            return new VerifyResult(false,"");
         }
+
+        String ticket = UUID.randomUUID().toString();
+
+        // "email|purpose|ua|ip"
+        String payload = email + "|signup|" + userAgent + "|" + clientIp;
+        redis.opsForValue().set("email:verify:ok:" + ticket, payload, Duration.ofMinutes(20));
 
         // 성공 시 정리
         redis.delete(key);
         redis.delete(triesKey(email));
-        return true;
+        return new VerifyResult(true, ticket);
     }
 }
