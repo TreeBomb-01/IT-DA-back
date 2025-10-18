@@ -20,8 +20,11 @@ public class Members {
     @Column(nullable = false)
     private String pwd;
 
+    private String name;
     private String nickname;
     private String profile;
+
+    private String role;
 
 
 }

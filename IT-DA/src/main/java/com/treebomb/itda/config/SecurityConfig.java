@@ -26,6 +26,7 @@ import java.util.List;
 public class SecurityConfig {
 
     private static final String[] PUBLIC_APIS = {
+            "/auth/email/check",
             "/auth/email/send",
             "/auth/email/verify",
             "/auth/signup"

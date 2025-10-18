@@ -22,11 +22,11 @@ public class EmailVerificationController {
     private final MembersRepository membersRepository;
 
     @PostMapping("/check")
-    public ResponseEntity<Boolean> checkEmail(@RequestParam("email") String email) {
+    public ResponseEntity<String> checkEmail(@RequestParam("email") String email) {
         if(membersRepository.findByEmail(email).isPresent()) {
-            return ResponseEntity.badRequest().body(false);
+            return ResponseEntity.badRequest().body("이미 사용중인 이메일입니다.");
         }
-        return ResponseEntity.ok(true);
+        return ResponseEntity.ok("사용 가능한 이메일입니다.");
     }
 
     @PostMapping("/send")
