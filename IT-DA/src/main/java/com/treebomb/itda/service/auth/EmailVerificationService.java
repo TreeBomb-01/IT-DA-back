@@ -1,15 +1,19 @@
 package com.treebomb.itda.service.auth;
 
 import com.treebomb.itda.dto.auth.VerifyResult;
+import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.thymeleaf.TemplateEngine;
 
+import org.thymeleaf.context.Context;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Map;
@@ -22,6 +26,7 @@ public class EmailVerificationService {
     private final StringRedisTemplate redis;
     private final JavaMailSender mailSender;
     private final ObjectMapper objectMapper;
+    private final TemplateEngine templateEngine;
 
     // .env → 환경변수로 올라온 값을 바로 사용 (기본값도 함께)
     @Value("${EMAIL_CODE_TTL_MINUTES:5}")
@@ -63,13 +68,29 @@ public class EmailVerificationService {
         // 실패횟수 초기화
         redis.delete(triesKey(email));
 
+        Context ctx = new Context();
+        ctx.setVariable("code", code);
+        ctx.setVariable("ttl", codeTtlMinutes);
+
+        String html = templateEngine.process("email", ctx);
+
         // 메일 발송 (필요 시 HTML 템플릿로 교체 가능)
-        SimpleMailMessage msg = new SimpleMailMessage();
-        msg.setFrom(from);
-        msg.setTo(email);
-        msg.setSubject("[IT-DA] 이메일 인증 코드");
-        msg.setText("인증 코드는 " + code + " 입니다. " + codeTtlMinutes + "분 내로 입력해 주세요.");
-        mailSender.send(msg);
+        try {
+            MimeMessage mime = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(mime, true, "UTF-8");
+            helper.setFrom(from);         // Gmail이면 로그인 계정과 동일 권장
+            helper.setTo(email);
+            helper.setSubject("[IT-DA] 이메일 인증 코드");
+            helper.setText(html, true);   // ← HTML on
+
+            // (선택) 인라인 이미지
+            // helper.addInline("logo", new ClassPathResource("static/IT-DA-logo.png"), "image/png");
+            // 템플릿에서: <img src="cid:logo"/>
+
+            mailSender.send(mime);
+        } catch (Exception e) {
+            throw new RuntimeException("메일 전송 실패", e);
+        }
     }
 
     @SneakyThrows
