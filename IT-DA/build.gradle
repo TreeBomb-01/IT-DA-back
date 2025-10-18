@@ -54,6 +54,12 @@ dependencies {
     //jdbc
     implementation 'org.springframework.boot:spring-boot-starter-jdbc'
 
+    //jackson
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.16.1'
+
+    //jakarta validation
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+
 }
 
 tasks.named('test') {
