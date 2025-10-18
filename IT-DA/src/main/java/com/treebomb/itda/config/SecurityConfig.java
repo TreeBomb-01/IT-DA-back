@@ -81,12 +81,12 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // 프론트 도메인에 맞춰 CORS 허용
+    // 프론트 도메인에 맞춰 CORS 허용 (초기세팅)
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration cfg = new CorsConfiguration();
         // TODO: 프론트 URL로 교체 (개발 중이라면 * 임시 허용 가능)
-        cfg.setAllowedOrigins(List.of("http://localhost:3000", "https://your-fe-domain.com"));
+        cfg.setAllowedOrigins(List.of("http://localhost:3000"));
         cfg.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));
         cfg.setAllowedHeaders(List.of("Authorization","Content-Type","X-Requested-With"));
         cfg.setExposedHeaders(List.of("Authorization")); // 필요 시

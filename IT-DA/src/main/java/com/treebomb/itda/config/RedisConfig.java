@@ -23,7 +23,7 @@ public class RedisConfig {
     @Value("${SPRING_DATA_REDIS_PORT}")
     private int port;
 
-    @Value("${SPRING_DATA_REDIS_PASSWORD}")     // 비번 없으면 공백
+    @Value("${SPRING_DATA_REDIS_PASSWORD}")
     private String password;
 
     //private int timeoutSec; //커맨드 타임아웃
@@ -55,7 +55,7 @@ public class RedisConfig {
     public StringRedisTemplate stringRedisTemplate(LettuceConnectionFactory cf) {
         StringRedisTemplate template = new StringRedisTemplate();
         template.setConnectionFactory(cf);
-        // key/value 둘 다 String 직렬화 (인증코드, 쿨다운, 카운트 등 문자열 위주라 적합)
+        // key/value 둘 다 String 직렬화
         template.setKeySerializer(new StringRedisSerializer());
         template.setValueSerializer(new StringRedisSerializer());
         template.afterPropertiesSet();

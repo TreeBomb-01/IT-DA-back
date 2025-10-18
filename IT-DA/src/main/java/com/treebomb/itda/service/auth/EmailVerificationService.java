@@ -40,7 +40,7 @@ public class EmailVerificationService {
     private static final String KEY_SENT_PREFIX  = "email:verify:sent:";
     private static final String KEY_TRIES_PREFIX = "email:verify:tries:";
 
-    // 보안적으로 Random보다 SecureRandom 권장
+    // SecureRandom 선택
     private final SecureRandom random = new SecureRandom();
 
     private String codeKey(String email)  { return KEY_CODE_PREFIX + email; }
@@ -92,7 +92,7 @@ public class EmailVerificationService {
 
         String ticket = UUID.randomUUID().toString();
 
-        // "email|purpose|ua|ip"
+        // "email|purpose|ua|ip -> json"
         Map<String, Object> payload = Map.of(
                 "email", email,
                 "purpose", "signup",
