@@ -56,8 +56,6 @@ public class AuthService {
             throw new HttpClientErrorException(HttpStatus.BAD_REQUEST, "티켓 이메일 불일치");
         }
 
-        redis.delete(key);
-
         if (membersRepository.existsByEmail(email)) {
             throw new HttpClientErrorException(HttpStatus.CONFLICT, "이미 가입된 이메일");
         }
@@ -70,6 +68,8 @@ public class AuthService {
                 .profile("default.png")
                 .role("ROLE_USER")
                 .build();
+
+        redis.delete(key);
 
         membersRepository.save(m);
 
