@@ -1,6 +1,6 @@
 package com.treebomb.itda.config;
 
-import com.treebomb.itda.util.JwtAuthenticationFilter;
+import com.treebomb.itda.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -26,10 +26,8 @@ import java.util.List;
 public class SecurityConfig {
 
     private static final String[] PUBLIC_APIS = {
-            "/auth/email/check",
-            "/auth/email/send",
-            "/auth/email/verify",
-            "/auth/signup"
+            "/auth/email/check", "/auth/email/send", "/auth/email/verify", "/auth/signup",
+            "/auth/login", "/auth/refresh", "/auth/logout"
     };
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter) throws Exception {
@@ -86,7 +84,7 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration cfg = new CorsConfiguration();
         // TODO: 프론트 URL로 교체 (개발 중이라면 * 임시 허용 가능)
-        cfg.setAllowedOrigins(List.of("http://localhost:3000"));
+        cfg.setAllowedOrigins(List.of("http://localhost:5173"));
         cfg.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));
         cfg.setAllowedHeaders(List.of("Authorization","Content-Type","X-Requested-With"));
         cfg.setExposedHeaders(List.of("Authorization")); // 필요 시

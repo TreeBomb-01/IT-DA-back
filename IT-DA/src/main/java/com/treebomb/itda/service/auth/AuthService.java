@@ -1,31 +1,47 @@
 package com.treebomb.itda.service.auth;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.treebomb.itda.dto.auth.AuthResult;
+import com.treebomb.itda.dto.auth.LoginRequest;
 import com.treebomb.itda.dto.auth.SignupRequest;
 import com.treebomb.itda.entity.members.Members;
 import com.treebomb.itda.repository.MembersRepository;
+import com.treebomb.itda.security.CustomUserDetails;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.client.HttpClientErrorException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.treebomb.itda.security.JwtTokenProvider;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 
+import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 @ResponseStatus(HttpStatus.BAD_REQUEST)
 public class AuthService {
 
+    private final AuthenticationManager authenticationManager;
     private final StringRedisTemplate redis;
     private final MembersRepository membersRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final PasswordEncoder pe;
+    private final JwtTokenProvider jwt;
+    private final RefreshTokenService refreshTokenService;
+
+    private static final long RT_TTL_SEC = Duration.ofDays(30).toSeconds();
 
 
     @Transactional
@@ -56,8 +72,6 @@ public class AuthService {
             throw new HttpClientErrorException(HttpStatus.BAD_REQUEST, "티켓 이메일 불일치");
         }
 
-        redis.delete(key);
-
         if (membersRepository.existsByEmail(email)) {
             throw new HttpClientErrorException(HttpStatus.CONFLICT, "이미 가입된 이메일");
         }
@@ -71,7 +85,80 @@ public class AuthService {
                 .role("ROLE_USER")
                 .build();
 
+        redis.delete(key);
+
         membersRepository.save(m);
 
+    }
+
+    public AuthResult login(LoginRequest req, String deviceIdCookie, String userAgent, String ip) {
+        // 로그인 인증
+        Authentication auth = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(req.email(), req.password())
+        );
+
+        Object principal = auth.getPrincipal();
+        // userId/roles 조회
+        Long userId;
+        String nickname;
+        List<String> roles;
+        if (principal instanceof CustomUserDetails cud) {
+            userId = cud.getId();
+            nickname = cud.getNickname();
+            roles = cud.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList();
+        } else {
+            userId = Long.valueOf(auth.getName());
+            nickname = membersRepository.findNicknameById(userId).orElse("퍼즐이");
+            roles = auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList();
+        }
+
+        // AT 생성
+        String accessToken = jwt.createAccessToken(userId, nickname, roles);
+
+        // RT 생성 & Redis 저장 (원문은 클라로, 서버에는 해시)
+        String deviceId = deviceIdCookie != null ? deviceIdCookie : UUID.randomUUID().toString();
+        String refreshToken = UUID.randomUUID() + "." + UUID.randomUUID();
+        String rtJti = refreshTokenService.issue(userId, deviceId, refreshToken, RT_TTL_SEC, userAgent, ip);
+
+        return new AuthResult(userId, deviceId, accessToken, refreshToken, rtJti, roles);
+    }
+
+    public AuthResult refresh(String oldAccessToken, String rtCookie, String deviceId) {
+        // userId는 만료 직전 AT에서 추출
+        Long userId = jwt.getUserId(oldAccessToken);
+
+        // 새 RT 생성
+        String newRefreshToken = UUID.randomUUID() + "." + UUID.randomUUID();
+
+        boolean ok = refreshTokenService.verifyAndRotate(
+                userId, deviceId, newRefreshToken, rtCookie, RT_TTL_SEC
+        );
+        if (!ok) {
+            // 재사용 감지 → 전체 로그아웃 이미 처리됨
+            throw new RefreshReuseDetectedException("Refresh token reuse detected");
+        }
+
+        // 새 AT
+        var roles = jwt.getRoles(oldAccessToken);
+        String nickname = membersRepository.findNicknameById(userId).orElse("퍼즐이"); //닉네임 변경을 대비한 데이터베이스 조회
+        String newAccessToken = jwt.createAccessToken(userId, nickname, roles);
+
+        return new AuthResult(userId, deviceId, newAccessToken, newRefreshToken, null, roles);
+    }
+
+    public void logout(String accessToken, String deviceId) {
+        Long userId = jwt.getUserId(accessToken);
+        refreshTokenService.logoutOne(userId, deviceId);
+    }
+
+    // 전체 로그아웃
+    public void logoutAll(String accessToken) {
+        Long userId = jwt.getUserId(accessToken);
+        refreshTokenService.logoutAll(userId);
+    }
+    
+    //오류처리
+    public static class RefreshReuseDetectedException extends RuntimeException {
+        public RefreshReuseDetectedException(String msg) { super(msg); }
     }
 }
