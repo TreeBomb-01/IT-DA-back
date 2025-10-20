@@ -1,6 +1,6 @@
 package com.treebomb.itda.config;
 
-import com.treebomb.itda.util.JwtAuthenticationFilter;
+import com.treebomb.itda.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

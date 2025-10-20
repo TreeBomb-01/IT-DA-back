@@ -1,4 +1,4 @@
-package com.treebomb.itda.util;
+package com.treebomb.itda.security;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;

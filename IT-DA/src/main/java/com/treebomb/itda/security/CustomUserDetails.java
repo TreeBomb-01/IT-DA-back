@@ -1,4 +1,4 @@
-package com.treebomb.itda.util;
+package com.treebomb.itda.security;
 
 import com.treebomb.itda.entity.members.Members;
 import lombok.Getter;

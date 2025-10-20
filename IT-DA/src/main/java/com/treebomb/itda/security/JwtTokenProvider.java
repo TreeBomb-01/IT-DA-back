@@ -1,4 +1,4 @@
-package com.treebomb.itda.util;
+package com.treebomb.itda.security;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
