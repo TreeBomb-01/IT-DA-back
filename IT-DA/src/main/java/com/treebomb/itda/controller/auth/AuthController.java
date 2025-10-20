@@ -57,9 +57,13 @@ public class AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<?> logout(@CookieValue(name = DID_COOKIE) String deviceId,
-                                    @RequestHeader("Authorization") String atHeader) {
+                                    @RequestHeader("Authorization") String atHeader,
+                                    HttpServletResponse res) {
         String at = extractBearer(atHeader);
         authservice.logout(at, deviceId);
+
+        setHttpOnlyCookie(res, "RT", "", 0);
+        setHttpOnlyCookie(res, "deviceId", "", 0);
 
         return ResponseEntity.ok().build();
     }
