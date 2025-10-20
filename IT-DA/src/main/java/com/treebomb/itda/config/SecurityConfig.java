@@ -26,10 +26,8 @@ import java.util.List;
 public class SecurityConfig {
 
     private static final String[] PUBLIC_APIS = {
-            "/auth/email/check",
-            "/auth/email/send",
-            "/auth/email/verify",
-            "/auth/signup"
+            "/auth/email/check", "/auth/email/send", "/auth/email/verify", "/auth/signup",
+            "/auth/login", "/auth/refresh", "/auth/logout"
     };
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter) throws Exception {
