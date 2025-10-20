@@ -68,6 +68,24 @@ public class AuthController {
         return ResponseEntity.ok().build();
     }
 
+    @PostMapping("/refresh")
+    public ResponseEntity<?> refresh(@CookieValue(name = DID_COOKIE) String deviceId,
+                                     @CookieValue(name = RT_COOKIE, required = false) String refreshToken,
+                                     HttpServletRequest httpReq,
+                                     HttpServletResponse res) {
+
+        String authHeader = httpReq.getHeader("Authorization");
+        if (authHeader != null && !authHeader.startsWith("Bearer ")) {
+            String oldToken = authHeader.substring(7);
+            AuthResult result = authservice.refresh(oldToken, refreshToken, deviceId);
+            return ResponseEntity.ok()
+                    .header("Authorization", "Bearer " + result.accessToken())
+                    .build();
+        } else {
+            return ResponseEntity.ok().build();
+        }
+    }
+
 
 
     //util Only AuthController
